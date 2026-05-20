@@ -79,13 +79,23 @@ describe('buildDefaultTerminalOptions', () => {
     expect(resolveTerminalCursorInactiveStyle('underline')).toBe('underline')
   })
 
-  it('advertises kitty keyboard protocol so CLIs enable enhanced key reporting', () => {
+  it('advertises kitty keyboard protocol on non-Windows platforms', () => {
     // Why: Orca already writes CSI-u bytes for extended key chords like
     // Shift+Enter on non-Windows platforms (see terminal-shortcut-policy.ts).
     // CLIs that gate enhanced input on a CSI ? u handshake only read those
     // bytes once the terminal advertises support. Regressing this flag
     // silently breaks enhanced chords, especially inside tmux.
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh)' })
     expect(buildDefaultTerminalOptions().vtExtensions?.kittyKeyboard).toBe(true)
+    vi.unstubAllGlobals()
+  })
+
+  it('disables kitty keyboard protocol on Windows', () => {
+    // Why: xterm's kitty encoder maps plain ESC to CSI-u (\x1b[27u) which
+    // ConPTY-hosted CLIs (e.g. Antigravity) do not handle.
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0)' })
+    expect(buildDefaultTerminalOptions().vtExtensions?.kittyKeyboard).toBe(false)
+    vi.unstubAllGlobals()
   })
 })
 
