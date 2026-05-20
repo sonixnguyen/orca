@@ -36,8 +36,14 @@ export function buildDefaultTerminalOptions(): ITerminalOptions {
     // CSI-u for Shift+Enter on non-Windows platforms; programs that respect
     // the handshake otherwise fall back to legacy encodings and miss it.
     // Matches VS Code's xtermTerminal.ts.
+    //
+    // Why disabled on Windows: xterm's kitty encoder maps plain ESC to CSI-u
+    // (\x1b[27u) which ConPTY-hosted CLIs (e.g. Antigravity) do not handle.
+    // Shift+Enter already bypasses the encoder on Windows (see
+    // terminal-shortcut-policy.ts), so disabling the protocol is consistent.
     vtExtensions: {
-      kittyKeyboard: true
+      kittyKeyboard:
+        typeof navigator !== 'undefined' ? !navigator.userAgent.includes('Windows') : true
     }
   }
 }
